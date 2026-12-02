@@ -1,0 +1,298 @@
+{
+  "name": "On-call-incident",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incident",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -192,
+        0
+      ],
+      "id": "315c8130-7d1d-476f-b229-c6106b219850",
+      "name": "Webhook",
+      "webhookId": "44063854-1d76-4117-88e2-b675f38d91da"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body\nconst src = b.data?.issue ? 'sentry' : b.alerts ? 'prometheus' : 'generic'\nlet title, svc, lvl, msg\nif (src === 'sentry') {\n  title = b.data.issue.title\n  svc = b.data.issue.project?.slug || 'unknown'\n  lvl = b.data.issue.level || 'error'\n  msg = b.data.issue.culprit || ''\n} else if (src === 'prometheus') {\n  const a = b.alerts[0]\n  title = a.labels.alertname\n  svc = a.labels.service || a.labels.job || 'unknown'\n  lvl = a.labels.severity || 'warning'\n  msg = a.annotations?.description || a.annotations?.summary || ''\n} else {\n  title = b.title || 'Unknown incident'\n  svc = b.service || 'unknown'\n  lvl = b.level || 'error'\n  msg = b.message || ''\n}\nreturn [{ json: { src, title, svc, lvl, msg, at: new Date().toISOString() } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        0
+      ],
+      "id": "4869a6e9-5142-47e3-ad5e-3f03329f042a",
+      "name": "Normalize"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json\nconst rb = {\n  timeout: 'Check upstream latency, restart pod, scale replicas',\n  oom: 'Check memory limits, take heap dump, raise limit or fix leak',\n  '5xx': 'Check recent deploy, roll back if correlated, inspect error logs',\n  disk: 'Free space on node, rotate logs, expand volume',\n  db: 'Check connection pool, slow queries, replica lag',\n  cert: 'Renew certificate, verify chain, reload proxy'\n}\nconst keys = {\n  timeout: /timeout|timed out/,\n  oom: /oom|out of memory/,\n  '5xx': /\\b5\\d\\d\\b|internal server/,\n  disk: /disk|no space/,\n  db: /database|postgres|mysql|connection pool/,\n  cert: /cert|ssl|tls/\n}\nconst t = (d.title + ' ' + d.msg).toLowerCase()\nconst hit = Object.keys(keys).find(k => keys[k].test(t))\nreturn [{ json: { ...d, rb: hit ? rb[hit] : 'No runbook match, check logs and recent deploys', rbk: hit || 'none' } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ],
+      "id": "2193712e-089f-45bf-bf4b-e230378c1e7d",
+      "name": "Runbook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an SRE assistant. Return only valid JSON with keys: severity (P1, P2 or P3), summary (max 2 sentences), cause (most likely root cause), steps (array of 3 short actions).\n\nService: {{ $json.svc }}\nTitle: {{ $json.title }}\nLevel: {{ $json.lvl }}\nDetails: {{ $json.msg }}\nRunbook hint: {{ $json.rb }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        480,
+        0
+      ],
+      "id": "f055c470-1e4b-4e1d-b8ed-8706a6b2ad26",
+      "name": "Basic LLM Chain",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "allam-2-7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        480,
+        176
+      ],
+      "id": "ada8fc50-6d6d-4f3a-b44d-15f0d4474b5b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "tGo1yfI9F5qhSyFc",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text\nconst d = $('Runbook').first().json\nlet o\ntry {\n  o = JSON.parse(raw.replace(/```json|```/g, '').trim())\n} catch (e) {\n  o = { severity: 'P2', summary: d.title, cause: 'unknown', steps: [d.rb] }\n}\nreturn [{ json: { ...d, ...o } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "bfaf044e-2403-4554-b0b8-73aece6174ae",
+      "name": "Parse"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2b1cf134-f180-45be-9599-1c14493be92d",
+              "leftValue": "={{ ['P1','P2'].includes($json.severity) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "871cdb96-a55c-488f-9c7c-b463fc615804",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/your-github-username/incident-demo/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { title: `[${$json.severity}] ${$json.svc}: ${$json.title}`, body: `**Summary**\\n${$json.summary}\\n\\n**Likely cause**\\n${$json.cause}\\n\\n**Next steps**\\n${$json.steps.map(s => '- ' + s).join('\\n')}\\n\\n**Runbook**\\n${$json.rb}`, labels: ['incident', $json.severity] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1280,
+        -128
+      ],
+      "id": "0addc6e9-0cbb-4335-9ceb-709eccf792f7",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IcSCkya2f0P89Iaq",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "5733665516",
+        "text": "=={{ (p => `🚨 ${p.severity} · ${p.svc}\\n${p.title}\\n\\n${p.summary}\\n\\nCause: ${p.cause}\\n${$json.html_url || ''}`)($('Parse').first().json) }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "7a92222f-a308-4167-8d87-1c21177ec632",
+      "name": "Send a text message",
+      "webhookId": "18e212ba-69fe-4697-88da-aebd9b96382e",
+      "credentials": {
+        "telegramApi": {
+          "id": "18E2caS7oE7ImxCf",
+          "name": "On-Call-Incident"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Runbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runbook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0131b043-651a-40ee-8406-aa7aca935062",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "E8UqHgat0q7Nuh0w",
+  "tags": []
+}

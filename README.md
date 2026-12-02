@@ -44,6 +44,7 @@ n8n-workflows/
 | [Universal Web Reader](./ai-agents/universal-web-reader/) | Reads and summarizes any URL with AI | HTTP Request, Cheerio, OpenAI | — |
 | [Autonomous Research Agent](./ai-agents/autonomous-research-agent/) | Tool-calling AI agent using n8n AI Agent node with Wikipedia lookup and conversation memory — demonstrates real agentic reasoning vs simple LLM chains | Telegram Trigger, AI Agent, Groq, Wikipedia Tool, Simple Memory, Telegram | 2026-07-11 |
 | [RAG Document Q&A](./ai-agents/rag-document-qa/) | Two-workflow RAG system — ingests documents into a vector store and answers questions grounded in the document content using semantic search + Groq | Telegram Trigger, Text Splitter, Embeddings, Vector Store, Groq, Telegram | 2026-07-12 |
+| [On-Call Incident Agent](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/oncall-incident-agent) | Alert webhook (Sentry, Alertmanager, generic) → AI severity, cause and runbook → GitHub issue + Telegram | Webhook, Code, Groq, IF, HTTP Request, Telegram | 2026-12-02 |
 
 ### 📋 Productivity
 | Workflow | Description | Nodes Used | Added |
