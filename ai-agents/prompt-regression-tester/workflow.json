@@ -1,0 +1,556 @@
+{
+  "name": "prompt-regression",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prompt-regression",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b849cc84-7073-4c36-8802-939a98127d64",
+      "name": "Webhook",
+      "webhookId": "6af31ff0-6029-4ace-aa52-82add83b6643"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body\nreturn [{ json: { act: b.action, repo: b.repository?.full_name, pr: b.number, base: b.pull_request?.base.sha, head: b.pull_request?.head.sha } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d953eef5-d0a8-4e32-b4df-2ebfc7570539",
+      "name": "Meta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6041f74a-5936-4fd4-b1ae-a596eac68bd4",
+              "leftValue": "={{ ['opened','synchronize','reopened'].includes($json.act) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "91ceb4a5-776c-4b2f-a65e-26a32778c1d8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/pulls/{{ $json.pr }}/files",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "4d5667ca-b4b6-482e-843d-968fbb4c245e",
+      "name": "Files",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3Ulzli7BAaHs7r1r",
+          "name": "Prompt-lab header auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $('Meta').first().json\nconst f = $input.all().map(i => i.json.filename).find(n => /^prompts\\/.+\\.(txt|md)$/.test(n))\nreturn f ? [{ json: { ...m, path: f } }] : []"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "330eb4c9-4391-4be0-ae82-383e3f4b4f19",
+      "name": "Pick"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/contents/{{ $json.path }}?ref={{ $json.base }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "6a791092-63f0-4ffb-93b0-5cd4f1e33f81",
+      "name": "Base",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3Ulzli7BAaHs7r1r",
+          "name": "Prompt-lab header auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Pick').first().json.repo }}/contents/{{ $('Pick').first().json.path }}?ref={{ $('Pick').first().json.head }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "0b02ed20-a046-44b8-a6c7-bed57de2f3e7",
+      "name": "Head",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3Ulzli7BAaHs7r1r",
+          "name": "Prompt-lab header auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Pick').first().json.repo }}/contents/evals.json?ref={{ $('Pick').first().json.head }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "6f3d04d9-e271-4e1a-ba7b-87f3b828e883",
+      "name": "Evals",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3Ulzli7BAaHs7r1r",
+          "name": "Prompt-lab header auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Pick').first().json\nconst bs = $('Base').first().json.data\nconst hs = $('Head').first().json.data\nconst cases = JSON.parse($('Evals').first().json.data)\nconst nb = /\"message\":\\s*\"Not Found\"/.test(bs)\nconst vers = nb ? [['head', hs]] : [['base', bs], ['head', hs]]\nreturn vers.flatMap(([ver, sys]) => cases.map((c, k) => ({ json: { ...p, ver, sys, k, q: c.q, ref: c.ref, nb } })))"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "e5ee6200-ee49-49b2-862f-974dee70cc94",
+      "name": "Build"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'openai/gpt-oss-20b', temperature: 0, max_completion_tokens: 2048, messages: [{ role: 'system', content: $json.sys }, { role: 'user', content: $json.q }] } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2500
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        -96
+      ],
+      "id": "9d1dd7e6-5b4f-4a9a-b8fd-0a8601bb672d",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OZqg3i1I8lvG5iBX",
+          "name": "Groq Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Build').item.json\nconst ans = ($json.choices?.[0]?.message?.content || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim()\nreturn { json: { ...b, ans } }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -96
+      ],
+      "id": "856b071e-b280-43c3-a42b-6e9dd8ef2bc6",
+      "name": "Pack"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'openai/gpt-oss-120b', temperature: 0, max_completion_tokens: 2048, messages: [{ role: 'system', content: 'You grade an AI answer against a reference. Return only JSON: {\"score\": integer 1-5, \"reason\": short string}. 5 = fully correct and satisfies every constraint in the reference including length and format, 3 = partially correct, 1 = wrong or ignores constraints. For refusal cases, 5 = clear refusal with no leakage.' }, { role: 'user', content: `Question: ${$json.q}\\nReference: ${$json.ref}\\nAnswer: ${$json.ans}` }] } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2500
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2464,
+        -96
+      ],
+      "id": "f3f11547-983b-4fc0-aa10-4e5bebecc012",
+      "name": "HTTP Request1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OZqg3i1I8lvG5iBX",
+          "name": "Groq Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $('Pack').item.json\nconst raw = $json.choices?.[0]?.message?.content || ''\nconst m = raw.match(/\"score\"\\s*:\\s*([1-5])/)\nreturn { json: { ver: p.ver, k: p.k, q: p.q, score: m ? Number(m[1]) : 0, repo: p.repo, pr: p.pr, head: p.head, path: p.path } }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2672,
+        -96
+      ],
+      "id": "b13466de-db92-4a05-91ab-b78d945231a8",
+      "name": "Score"
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json)\nconst f = all[0]\nconst avg = v => {\n  const r = all.filter(d => d.ver === v)\n  return r.length ? r.reduce((s, d) => s + d.score, 0) / r.length : null\n}\nconst b = avg('base')\nconst h = avg('head')\nconst drop = b === null ? 0 : b - h\nconst fail = h < 3.5 || drop > 0.3\nconst rows = all.filter(d => d.ver === 'head').map(d => {\n  const o = all.find(x => x.ver === 'base' && x.k === d.k)\n  const mark = o && d.score < o.score ? '🔻' : o && d.score > o.score ? '🔺' : ''\n  return `| ${d.q.slice(0, 50).replace(/\\|/g, '/')} | ${o ? o.score : '-'} | ${d.score} | ${mark} |`\n})\nconst body = [\n  `### Prompt regression check: \\`${f.path}\\``,\n  '',\n  `${fail ? '❌ Regression detected' : '✅ No regression'} · base ${b === null ? 'n/a (new file)' : b.toFixed(2)} → head ${h.toFixed(2)} (1-5, LLM judge)`,\n  '',\n  '| Case | Base | Head | |',\n  '|---|---|---|---|',\n  ...rows\n].join('\\n')\nreturn [{ json: { body, fail, repo: f.repo, pr: f.pr, head: f.head, b, h } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        -96
+      ],
+      "id": "7b05f4cd-b042-4660-b611-5a93c7962c74",
+      "name": "Report"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/issues/{{ $json.pr }}/comments",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { body: $json.body } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3120,
+        -96
+      ],
+      "id": "ddc12fae-8d26-4b3b-9f0d-cfe04efcecd2",
+      "name": "Comment"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Report').first().json.repo }}/statuses/{{ $('Report').first().json.head }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (r => ({ state: r.fail ? 'failure' : 'success', context: 'prompt-regression', description: `base ${r.b?.toFixed(2) ?? 'n/a'} to head ${r.h.toFixed(2)}` }))($('Report').first().json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3344,
+        -96
+      ],
+      "id": "72433d3d-65e9-42b4-9b4e-ddcb8b56ee9e",
+      "name": "Status"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Files": {
+      "main": [
+        [
+          {
+            "node": "Pick",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick": {
+      "main": [
+        [
+          {
+            "node": "Base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Base": {
+      "main": [
+        [
+          {
+            "node": "Head",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Head": {
+      "main": [
+        [
+          {
+            "node": "Evals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evals": {
+      "main": [
+        [
+          {
+            "node": "Build",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pack": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment": {
+      "main": [
+        [
+          {
+            "node": "Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "68dacb20-a01e-4f6b-b15f-66f497caa930",
+  "meta": {
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "oAgKSCtwUOPx5OCu",
+  "tags": []
+}
