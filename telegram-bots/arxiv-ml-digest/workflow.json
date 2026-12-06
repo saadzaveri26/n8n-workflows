@@ -84,7 +84,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=📄 {{ $('Code in JavaScript').item.json.title }}\n\n👥 {{ $('Code in JavaScript').item.json.authors }}\n\n🧠 {{ $json.output }}\n\n🔗 {{ $('Code in JavaScript').item.json.link }}",
         "additionalFields": {}
       },

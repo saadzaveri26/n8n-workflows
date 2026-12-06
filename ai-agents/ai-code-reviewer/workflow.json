@@ -175,7 +175,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=Code Review Posted!  PR: {{ $('Parse Diff').item.json.pr_title }} Repo: {{ $('Parse Diff').item.json.repo }} Author: {{ $('Parse Diff').item.json.author }}  Review: {{ $('Basic LLM Chain').item.json.output }}",
         "additionalFields": {}
       },

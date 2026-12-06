@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "server-name": {
+      "type": "http",
+      "url": "https://<your-n8n-host>/mcp/<path>",
+      "headers": { "Authorization": "Bearer <token>" },
+      "tools": ["*"]
+    }
+  }
+}

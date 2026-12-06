@@ -163,7 +163,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=={{ (p => `🚨 ${p.severity} · ${p.svc}\\n${p.title}\\n\\n${p.summary}\\n\\nCause: ${p.cause}\\n${$json.html_url || ''}`)($('Parse').first().json) }}",
         "additionalFields": {}
       },

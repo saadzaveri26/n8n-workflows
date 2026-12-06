@@ -58,6 +58,12 @@ n8n-workflows/
 | [CV JD Match Scorer](./productivity/cv-jd-match-scorer/) | Send CV PDF + job description to Telegram bot and get AI-powered match score with skills gap analysis | Telegram Trigger, Code, IF, HTTP Request, Extract from File, Groq, Google Sheets, Telegram | 2026-07-10 |
 | [Voice Note Task Extractor](./productivity/voice-note-task-extractor/) | Transcribes Telegram voice notes using Groq Whisper and extracts structured action items with due dates and priority, logged to Google Sheets | Telegram Trigger, HTTP Request, Groq Whisper, Basic LLM Chain, Code, Google Sheets, Telegram | 2026-07-13 |
 
+## MCP Servers
+
+| Server | Description | Tools | Added |
+|---|---|---|---|
+| [DevSec Toolbox](https://github.com/saadzaveri26/n8n-workflows/blob/main/mcp-servers/devsec-toolbox) | n8n as an MCP server: CVE search, GitHub repo stats, DNS lookup, issue creation and Telegram alerts callable from VS Code Copilot, Cursor and Claude Desktop | 6 | 2026-12-06 |
+
 ### 📣 Content Automation
 | Workflow | Description | Nodes Used | Added |
 |----------|-------------|------------|-------|

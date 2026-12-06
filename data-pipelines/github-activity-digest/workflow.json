@@ -116,7 +116,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=GitHub Daily Digest — {{ $('Code in JavaScript').item.json.date }}  Username: {{ $('Code in JavaScript').item.json.username }} Public Repos: {{ $('Code in JavaScript').item.json.repos }} Followers: {{ $('Code in JavaScript').item.json.followers }}  Today's Activity: - {{ $('Code in JavaScript').item.json.activity }}  {{ $json.output }}",
         "additionalFields": {}
       },

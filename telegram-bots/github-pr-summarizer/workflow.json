@@ -105,7 +105,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=New PR #{{ $('Code in JavaScript').item.json.pr_number }}\n\nTitle: {{ $('Code in JavaScript').item.json.pr_title }}\nRepo: {{ $('Code in JavaScript').item.json.repo }}\nAuthor: {{ $('Code in JavaScript').item.json.author }}\nBranch: {{ $('Code in JavaScript').item.json.head_branch }}\n\nSummary:\n{{ $json.output }}\n\nURL: {{ $('Code in JavaScript').item.json.pr_url }}",
         "additionalFields": {}
       },

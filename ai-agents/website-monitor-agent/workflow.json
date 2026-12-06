@@ -137,7 +137,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=Website Change Detected!  URL: {{ $('Code in JavaScript1').item.json.url }}  Analysis: {{ $json.output }}",
         "additionalFields": {}
       },
@@ -159,7 +159,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=Website Monitor: No changes detected today. URL: {{ $json.url }}",
         "additionalFields": {}
       },

@@ -1,0 +1,232 @@
+{
+  "name": "n8n MCP Toolbox",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "toolbox"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        -112,
+        -112
+      ],
+      "id": "da2eb5f8-ddc1-4ef2-bb38-a60ae34a96a6",
+      "name": "MCP Server Trigger",
+      "webhookId": "d3fb0a49-2791-4000-b96c-d91a7f7f463f",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "XDTG4oOJk9bBtSWA",
+          "name": "MCP Toolbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search the NVD for CVEs by keyword such as a product or vendor name. Returns CVE IDs, descriptions and severity.",
+        "url": "=https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=5&keywordSearch={{ $fromAI('keyword', 'Product or vendor name to search CVEs for', 'string') }}",
+        "options": {},
+        "optimizeResponse": true,
+        "responseType": "text",
+        "truncateResponse": true,
+        "maxLength": 8000
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -256,
+        176
+      ],
+      "id": "66ffa113-3c76-4730-9d6e-9a28678a42ba",
+      "name": "search_cves"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get stars, forks, open issues, language and last push date for a public GitHub repository.",
+        "url": "=https://api.github.com/repos/{{ $fromAI('owner', 'GitHub username or organization', 'string') }}/{{ $fromAI('repo', 'Repository name', 'string') }}",
+        "options": {},
+        "optimizeResponse": true,
+        "dataField": "Selected: full_name,description,stargazers_count,forks_count,open_issues_count,language,pushed_at"
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -48,
+        192
+      ],
+      "id": "34d64fe9-bcf2-4686-a704-dd2085fbfd3e",
+      "name": "github_repo_info"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Look up DNS records for a domain using Cloudflare DNS over HTTPS.",
+        "url": "=https://cloudflare-dns.com/dns-query?name={{ $fromAI('domain', 'Domain name to look up', 'string') }}&type={{ $fromAI('type', 'DNS record type such as A, AAAA, MX, TXT or NS', 'string') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/dns-json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        176,
+        176
+      ],
+      "id": "1e527751-65e5-4863-aa35-d3b67f60afec",
+      "name": "dns_lookup"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Create a GitHub issue in the incident-demo repository with a title and markdown body.",
+        "method": "POST",
+        "url": "https://api.github.com/repos/saadzaveri26/incident-demo/issues",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { title: $fromAI('title', 'Issue title', 'string'), body: $fromAI('body', 'Issue body in markdown', 'string') } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        64,
+        272
+      ],
+      "id": "ce18a0d7-4801-4f06-91a9-21bd7ec7a46b",
+      "name": "create_issue",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IcSCkya2f0P89Iaq",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Send a text message in Telegram",
+        "chatId": "your-telegram-chat-id",
+        "text": "={{ $fromAI('text', 'Message to send', 'string') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegramTool",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        48
+      ],
+      "id": "b5cdb5e8-e59a-434f-9d24-d4556f468bba",
+      "name": "Send a text message in Telegram",
+      "webhookId": "0508f627-86dd-4d76-b994-903f4eb5869b",
+      "credentials": {
+        "telegramApi": {
+          "id": "18E2caS7oE7ImxCf",
+          "name": "On-Call-Incident"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        32
+      ],
+      "id": "bd0301a3-10bf-4ba0-99c9-e0f35605303e",
+      "name": "Calculator"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "search_cves": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "github_repo_info": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "dns_lookup": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_issue": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message in Telegram": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b7000447-3e04-41ca-b7e3-e0cb2e750982",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "WGFbY0JwEJBgEqDO",
+  "tags": []
+}

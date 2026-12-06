@@ -138,7 +138,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "={{ '📊 LLM Eval · ' + $json.board.length + ' models · ' + $json.n + ' cases\\n\\n' + $json.text }}",
         "additionalFields": {
           "appendAttribution": false

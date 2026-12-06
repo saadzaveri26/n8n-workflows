@@ -88,7 +88,7 @@
     },
     {
       "parameters": {
-        "chatId": "5733665516",
+        "chatId": "your-telegram-chat-id",
         "text": "=📄 **Resume Analysis Complete**\n\ncandidate_score: {{ $json.text }}\n\n(If Score > 7, interview them immediately!)",
         "additionalFields": {}
       },
