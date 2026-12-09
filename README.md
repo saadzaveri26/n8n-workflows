@@ -47,6 +47,7 @@ n8n-workflows/
 | [On-Call Incident Agent](./ai-agents/oncall-incident-agent) | Alert webhook (Sentry, Alertmanager, generic) → AI severity, cause and runbook → GitHub issue + Telegram | Webhook, Code, Groq, IF, HTTP Request, Telegram | 2026-12-02 |
 | [LLM Eval Harness](./ai-agents/llm-eval-harness) | Runs one prompt set across several Groq models, LLM-as-judge scoring, leaderboard of score, pass rate, latency and tokens | Manual Trigger, Code, HTTP Request, Groq, Telegram | 2026-12-02 |
 | [Prompt Regression Tester](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/prompt-regression-tester) | GitHub PR webhook → eval old vs new prompt with an LLM judge → score-diff comment and pass/fail commit status | Webhook, GitHub API, Groq, Code, HTTP Request | 2026-12-04 |
+| [CI Failure Explainer](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/ci-failure-explainer) | GitHub Actions failure webhook → pulls the failed job log → AI root cause and fix → PR or commit comment plus Telegram alert | Webhook, GitHub API, Groq, Code, HTTP Request, Telegram | 2026-12-07 |
 
 ### 📋 Productivity
 | Workflow | Description | Nodes Used | Added |

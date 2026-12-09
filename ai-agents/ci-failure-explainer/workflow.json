@@ -1,0 +1,363 @@
+{
+  "name": "CI Failure Explainer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ci-explain",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "80958316-974c-4fee-98ef-ad1e4eeead74",
+      "name": "Webhook",
+      "webhookId": "f5dd2655-2eed-493e-88a4-527ca248c1d8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body\nconst r = b.workflow_run || {}\nreturn [{ json: { act: b.action, ok: r.conclusion, repo: b.repository?.full_name, run: r.id, wf: r.name, branch: r.head_branch, sha: r.head_sha, url: r.html_url, pr: r.pull_requests?.[0]?.number || null } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "0689de94-b186-4854-82e6-8841fb33b0c5",
+      "name": "Meta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8f2e02b9-6075-4ecd-b467-2fa1fd0a8919",
+              "leftValue": "={{ $json.act === 'completed' && $json.ok === 'failure' && $json.repo === 'saadzaveri26/ci-demo' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        128,
+        0
+      ],
+      "id": "c259a5d0-f11e-4f3a-9525-403605d50e54",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/actions/runs/{{ $json.run }}/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        352,
+        -96
+      ],
+      "id": "b3b0a802-fe57-4393-b7a4-409773339589",
+      "name": "Jobs",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "b2IBxhkSQx5ez0v7",
+          "name": "ci-demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $('Meta').first().json\nconst jobs = $input.first().json.jobs || []\nconst j = jobs.find(x => x.conclusion === 'failure')\nif (!j) return []\nconst s = j.steps?.find(x => x.conclusion === 'failure')\nreturn [{ json: { ...m, job: j.name, jid: j.id, step: s?.name || 'unknown' } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        -96
+      ],
+      "id": "e093ce83-1278-454a-a412-4e4e8f022eab",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/actions/jobs/{{ $json.jid }}/logs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        816,
+        -96
+      ],
+      "id": "0cfb8ac1-8b20-48c8-b608-c4382418bcd6",
+      "name": "Logs",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "b2IBxhkSQx5ez0v7",
+          "name": "ci-demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.data || ''\nconst lines = raw.split('\\n').map(l => l.replace(/^\\S+Z /, ''))\nconst i = lines.findIndex(l => l.includes('##[error]'))\nconst cut = i >= 0 ? lines.slice(Math.max(0, i - 40), i + 15) : lines.slice(-60)\nreturn [{ json: { ...$('Pick').first().json, log: cut.join('\\n').slice(-6000) } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "d51fa80b-7a53-42a9-848f-67637b6f9396",
+      "name": "Trim"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'openai/gpt-oss-120b', temperature: 0.1, max_completion_tokens: 2048, messages: [{ role: 'system', content: 'You are a CI debugging assistant. Given the tail of a failed GitHub Actions job log, return only JSON with keys: cause (one or two sentences naming the root cause), fix (concrete steps or a code or config change), confidence (high, medium or low). Do not invent file names that are not in the log.' }, { role: 'user', content: `Workflow: ${$json.wf}\\nJob: ${$json.job}\\nFailed step: ${$json.step}\\n\\nLog:\\n${$json.log}` }] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1264,
+        -96
+      ],
+      "id": "b8ccbc81-e657-4f0e-938d-4bc856ef2081",
+      "name": "Explain",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OZqg3i1I8lvG5iBX",
+          "name": "Groq Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Trim').first().json\nconst raw = ($input.first().json.choices?.[0]?.message?.content || '').replace(/```json|```/g, '').trim()\nlet o\ntry {\n  o = JSON.parse(raw)\n} catch (e) {\n  o = { cause: 'Could not parse the model output', fix: raw.slice(0, 500), confidence: 'low' }\n}\nconst fix = [].concat(o.fix).join(' ')\nconst body = [\n  `### CI failure: \\`${p.wf}\\` / \\`${p.job}\\``,\n  '',\n  `**Failed step:** ${p.step}`,\n  `**Likely cause:** ${o.cause}`,\n  `**Suggested fix:** ${fix}`,\n  `**Confidence:** ${o.confidence}`,\n  '',\n  `[View run](${p.url})`\n].join('\\n')\nreturn [{ json: { ...p, cause: o.cause, fix, body } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        -96
+      ],
+      "id": "fb2148fa-fabb-4033-bad0-4bd5e66b24ad",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $json.repo }}/{{ $json.pr ? 'issues/' + $json.pr : 'commits/' + $json.sha }}/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { body: $json.body } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1712,
+        -96
+      ],
+      "id": "d09356e6-3937-4be9-bd35-1bd3c30f189d",
+      "name": "Comment",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "b2IBxhkSQx5ez0v7",
+          "name": "ci-demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "your-telegram-chat-id",
+        "text": "{{ '🔴 CI failed · ' + $('Format').first().json.repo + ' · ' + $('Format').first().json.branch + '\\n' + $('Format').first().json.step + '\\n\\n' + $('Format').first().json.cause + '\\n' + $('Format').first().json.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1936,
+        -96
+      ],
+      "id": "f2cad64d-eaae-4595-8e00-368c62010eeb",
+      "name": "Send a text message",
+      "webhookId": "ae890095-141c-434d-8af8-6547bec8c465",
+      "credentials": {
+        "telegramApi": {
+          "id": "18E2caS7oE7ImxCf",
+          "name": "On-Call-Incident"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logs": {
+      "main": [
+        [
+          {
+            "node": "Trim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trim": {
+      "main": [
+        [
+          {
+            "node": "Explain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "206b26b7-69ee-44ac-b622-0ee3621d3fc8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "4IFGJbS0cLxAhsL9",
+  "tags": []
+}
