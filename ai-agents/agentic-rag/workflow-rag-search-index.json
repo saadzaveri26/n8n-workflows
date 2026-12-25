@@ -1,0 +1,358 @@
+{
+  "name": "RAG Index and Search",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        16
+      ],
+      "id": "ebb5daf0-a482-4e70-911a-d9aef73a1ef3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "TRUNCATE chunks RESTART IDENTITY;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        0,
+        16
+      ],
+      "id": "c762e423-2d8b-4a26-9d73-640c61417e80",
+      "name": "Reset",
+      "credentials": {
+        "postgres": {
+          "id": "zqGI6C73sJiLbIKM",
+          "name": "RAG admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = [\n  'https://raw.githubusercontent.com/pgvector/pgvector/HEAD/README.md',\n  'https://raw.githubusercontent.com/ollama/ollama/HEAD/README.md',\n  'https://raw.githubusercontent.com/modelcontextprotocol/servers/HEAD/README.md'\n]\nreturn urls.map(url => ({ json: { url } }))"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        16
+      ],
+      "id": "f262103e-1988-4533-8b91-3dbe37c3ff83",
+      "name": "Sources"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        16
+      ],
+      "id": "ea9b6d32-8794-4cb9-9e77-9c4fce235772",
+      "name": "Fetch"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = []\nconst srcs = $('Sources').all()\n$input.all().forEach((it, k) => {\n  const url = srcs[k].json.url\n  const secs = String(it.json.data || '').split(/\\n(?=#{1,3} )/)\n  let idx = 0\n  for (const s of secs) {\n    const m = s.match(/^#{1,3} (.+)/)\n    const heading = m ? m[1].trim().slice(0, 120) : 'Introduction'\n    const body = s.replace(/^#{1,3} .+\\n?/, '').trim()\n    for (let p = 0; p < body.length; p += 1050) {\n      const part = body.slice(p, p + 1200).trim()\n      if (part.length > 80) out.push({ url, heading, idx: idx++, text: part })\n    }\n  }\n})\nconst batches = []\nfor (let i = 0; i < out.length; i += 24) batches.push({ json: { rows: out.slice(i, i + 24) } })\nreturn batches"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        16
+      ],
+      "id": "dd290587-7399-4a2c-a56d-33fbe1086343",
+      "name": "Chunk"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'nomic-embed-text', input: $json.rows.map(r => 'search_document: ' + r.heading + '\\n' + r.text) } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        16
+      ],
+      "id": "8f0c96d7-cab7-4a2b-9ab4-f2c1ed0a38c6",
+      "name": "embed Chunks"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const rows = $('Chunk').item.json.rows\nconst emb = $json.embeddings\nconst t = s => `$c7f$${String(s).replace(/\\$c7f\\$/g, '')}$c7f$`\nconst vals = rows.map((r, i) => `(${t(r.url)}, ${t(r.heading)}, ${r.idx}, ${t(r.text)}, '${JSON.stringify(emb[i])}'::vector)`)\nreturn { json: { sql: `INSERT INTO chunks (source, heading, idx, content, embedding) VALUES ${vals.join(',')}` } }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        16
+      ],
+      "id": "295fe69a-342a-4b05-95a0-3a783806d869",
+      "name": "Insert SQL"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "{{ $json.sql }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        16
+      ],
+      "id": "4584161d-bb36-44c1-8069-d6517cd5ac15",
+      "name": "Insert",
+      "credentials": {
+        "postgres": {
+          "id": "zqGI6C73sJiLbIKM",
+          "name": "RAG admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        448
+      ],
+      "id": "267d23d6-1038-40e0-811a-1a25f2a77c6b",
+      "name": "Search In"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($input.first().json.query || '')\nconst qs = raw.replace(/[^\\p{L}\\p{N}\\s._-]/gu, ' ').replace(/\\s+/g, ' ').trim().slice(0, 200)\nreturn qs ? [{ json: { qs } }] : []"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        448
+      ],
+      "id": "7292bf4e-ead3-4de9-b803-84665eb45bee",
+      "name": "Prep"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11435/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'nomic-embed-text', input: 'search_query: ' + $json.qs } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        448
+      ],
+      "id": "1bfc3769-29b3-4d10-beef-f6f8f8d5ef2d",
+      "name": "Embed Query"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH p AS (SELECT '{{ JSON.stringify($json.embeddings[0]) }}'::vector AS e),\nv AS (SELECT c.id, row_number() OVER (ORDER BY c.embedding <=> p.e) AS r FROM chunks c, p ORDER BY c.embedding <=> p.e LIMIT 20),\nk AS (SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC) AS r FROM chunks c, websearch_to_tsquery('english', '{{ $('Prep').first().json.qs }}') q WHERE c.tsv @@ q ORDER BY ts_rank_cd(c.tsv, q) DESC LIMIT 20)\nSELECT c.id, c.source, c.heading, c.content, coalesce(1.0 / (60 + v.r), 0) + coalesce(1.0 / (60 + k.r), 0) AS score\nFROM chunks c\nLEFT JOIN v ON v.id = c.id\nLEFT JOIN k ON k.id = c.id\nWHERE v.id IS NOT NULL OR k.id IS NOT NULL\nORDER BY score DESC\nLIMIT 6",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        480,
+        448
+      ],
+      "id": "f820135e-af9d-4ba2-8635-5949180b5d07",
+      "name": "Search",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "H9F20mJHtDQlYTFj",
+          "name": "RAG R0"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id)\nreturn [{ json: { results: rows.map(r => ({ source: r.source, heading: r.heading, text: r.content })) } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        448
+      ],
+      "id": "80f4c1a4-36af-44ba-836f-9a3376e339f6",
+      "name": "Format"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Reset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset": {
+      "main": [
+        [
+          {
+            "node": "Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sources": {
+      "main": [
+        [
+          {
+            "node": "Fetch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch": {
+      "main": [
+        [
+          {
+            "node": "Chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk": {
+      "main": [
+        [
+          {
+            "node": "embed Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "embed Chunks": {
+      "main": [
+        [
+          {
+            "node": "Insert SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert SQL": {
+      "main": [
+        [
+          {
+            "node": "Insert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search In": {
+      "main": [
+        [
+          {
+            "node": "Prep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep": {
+      "main": [
+        [
+          {
+            "node": "Embed Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Query": {
+      "main": [
+        [
+          {
+            "node": "Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search": {
+      "main": [
+        [
+          {
+            "node": "Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "30394843-f07e-4458-ab8a-d20e6413f91a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "rVTZVULjpcqiSzJC",
+  "tags": []
+}

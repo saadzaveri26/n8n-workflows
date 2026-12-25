@@ -51,6 +51,7 @@ n8n-workflows/
 | [CVE Watchdog](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/cve-watchdog) | Daily CISA KEV and NVD critical CVEs filtered to your tech stack, AI action notes per CVE, one Telegram digest | Schedule, HTTP Request, Code, Groq, Telegram | 2026-12-15 |
 | [Human-in-the-Loop Approval Agent](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/human-in-the-loop-agent) | Plain-English task → AI proposes one allowlisted GitHub action → Telegram approve or reject showing the exact request → executes only on approval | Webhook, Groq, Code, Telegram (Send and Wait), HTTP Request | 2026-12-18 |
 | [Text-to-SQL Agent](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/text-to-sql-agent) | Plain-English questions → live-schema-aware SQL → guarded and run as a read-only Postgres role → answer with the SQL shown | Chat Trigger, Postgres, Groq, Code | 2026-12-19 |
+| [Agentic RAG with Citations](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/agentic-rag) | Docs ingested into pgvector with local Ollama embeddings; an agent runs hybrid search up to 3 times and answers only from what it finds, with numbered source citations | AI Agent, Groq, Ollama, pgvector, Postgres, Code | 2026-12-25 |
 
 ### 📋 Productivity
 | Workflow | Description | Nodes Used | Added |
