@@ -54,6 +54,7 @@ n8n-workflows/
 | [Agentic RAG with Citations](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/agentic-rag) | Docs ingested into pgvector with local Ollama embeddings; an agent runs hybrid search up to 3 times and answers only from what it finds, with numbered source citations | AI Agent, Groq, Ollama, pgvector, Postgres, Code | 2026-12-25 |
 | [Prompt Injection Tester](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/prompt-injection-tester) | 12 injection attacks fired at weak and hardened system prompts across two models, scored with canary strings, reporting attack success rate before and after hardening | Manual Trigger, Code, HTTP Request, Groq, Telegram | 2026-12-28 |
 | [PII Redaction Gateway](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/pii-redaction-gateway) | Masks personal data before the LLM call and restores it in the reply, redacting 9 of 12 test values with regex rules | Webhook, Code, HTTP Request, Groq | 2026-12-29 |
+| [Global Error Handler](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/global-error-handler) | Telegram alerts for failures in any connected workflow, with secret masking and 15-minute duplicate muting | Error Trigger, Code, Telegram | 2026-12-30 |
 
 ### 📋 Productivity
 | Workflow | Description | Nodes Used | Added |

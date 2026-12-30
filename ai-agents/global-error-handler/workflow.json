@@ -1,0 +1,119 @@
+{
+  "name": "Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        16
+      ],
+      "id": "373f5778-c7a9-4888-b85f-06cafda595aa",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json\nconst w = d.workflow?.name || 'Unknown workflow'\nconst node = d.execution?.lastNodeExecuted || 'Trigger'\nconst err = d.execution?.error || d.trigger?.error || {}\nconst msg = String(err.message || 'No message').replace(/(gsk_|ghp_|github_pat_|sk-)[\\w-]+|[\\w.+-]+@[\\w-]+\\.[\\w.]+|\\d{8,}:[\\w-]+/g, '[hidden]').slice(0, 300)\nconst s = $getWorkflowStaticData('global')\nconst k = `${w}|${node}|${msg}|${Math.floor(Date.now() / 900000)}`\nconst lines = [`🚨 ${w} failed`, `Node: ${node}`, `Error: ${msg}`]\nif (d.execution?.url) lines.push(d.execution.url)\nconst text = lines.join('\\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\nreturn [{ json: { key: k, text } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        16
+      ],
+      "id": "7553458f-e902-4cb1-b1c1-ef7dd3504c4f",
+      "name": "Format"
+    },
+    {
+      "parameters": {
+        "chatId": "your-telegram-chat-id",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        16
+      ],
+      "id": "40d48300-b163-467f-a2c2-d31ffeb37b0b",
+      "name": "Send a text message",
+      "webhookId": "5096242f-d86f-4dcf-8f5e-c3bfc39d2825",
+      "retryOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "18E2caS7oE7ImxCf",
+          "name": "On-Call-Incident"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.key }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        176,
+        16
+      ],
+      "id": "50c44360-21b6-4f6c-a92c-9c16bcedcc61",
+      "name": "Remove Duplicates"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1c5e0494-5da9-45da-8f11-abd276056e0d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "7OKqmrrxEC6KhoR8",
+  "tags": []
+}
