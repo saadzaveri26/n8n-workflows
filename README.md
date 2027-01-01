@@ -55,6 +55,7 @@ n8n-workflows/
 | [Prompt Injection Tester](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/prompt-injection-tester) | 12 injection attacks fired at weak and hardened system prompts across two models, scored with canary strings, reporting attack success rate before and after hardening | Manual Trigger, Code, HTTP Request, Groq, Telegram | 2026-12-28 |
 | [PII Redaction Gateway](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/pii-redaction-gateway) | Masks personal data before the LLM call and restores it in the reply, redacting 9 of 12 test values with regex rules | Webhook, Code, HTTP Request, Groq | 2026-12-29 |
 | [Global Error Handler](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/global-error-handler) | Telegram alerts for failures in any connected workflow, with secret masking and 15-minute duplicate muting | Error Trigger, Code, Telegram | 2026-12-30 |
+| [Model Router](https://github.com/saadzaveri26/n8n-workflows/blob/main/ai-agents/model-router) | Routes prompts between a small and large model, cutting cost about 19% with the same 10/10 score on a small test set | Webhook, Code, HTTP Request, Groq | 2027-01-01 |
 
 ### 📋 Productivity
 | Workflow | Description | Nodes Used | Added |

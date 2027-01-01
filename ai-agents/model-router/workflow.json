@@ -1,0 +1,159 @@
+{
+  "name": "Model  Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "router",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "89f3e3dc-753e-42a6-a666-aff3d8eaeca7",
+      "name": "Webhook",
+      "webhookId": "785beea8-e526-44fd-9caf-c1494ebfbb7b",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "EgN19Xssa9QKi0tR",
+          "name": "Agent Task Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {}\nconst t = b.text\nif (typeof t !== 'string' || !t.trim()) throw new Error('body.text is required')\nconst hard = t.length > 600 || /\\b(code|debug|prove|calculate|design|compare|trade-?offs?|step by step|analy[sz]e)\\b/i.test(t)\nconst model = b.force === 'large' || hard ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'\nreturn [{ json: { text: t, model, start: Date.now() } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "60110967-c73d-4acf-b603-43cdd19fa6ad",
+      "name": "Route"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: $json.model, reasoning_effort: 'low', temperature: 0, max_completion_tokens: 1024, messages: [{ role: 'user', content: $json.text }] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2ad705fe-de28-46d7-bdc9-dc0602b704d1",
+      "name": "LLM",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OZqg3i1I8lvG5iBX",
+          "name": "Groq Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Route').first().json\nconst raw = $input.first().json\nif (!raw.choices) return [{ json: { code: 502, body: { error: 'model call failed' } } }]\nconst p = r.model.endsWith('120b') ? [0.15, 0.6] : [0.075, 0.3]\nconst u = raw.usage\nconst cost = (u.prompt_tokens * p[0] + u.completion_tokens * p[1]) / 1000000\nreturn [{ json: { code: 200, body: { reply: raw.choices[0].message.content, model: r.model, ms: Date.now() - r.start, cost } } }]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "25810a45-7bc5-481f-9fa3-c3541b5a1baa",
+      "name": "Shape"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.code }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "e05c2b34-54ef-4abe-9ae1-e170c6958481",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM": {
+      "main": [
+        [
+          {
+            "node": "Shape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "62439106-6b66-4dcb-8a3b-2ab57f053073",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d464ea9572b0ab55142c3e55db5b2185afd7ef956c0fe263abb113f9ec244605"
+  },
+  "nodeGroups": [],
+  "id": "Hg9wG6rGLSlfhhXR",
+  "tags": []
+}
